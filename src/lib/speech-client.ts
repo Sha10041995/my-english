@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { authHeaders } from "./supabase-client";
 
 /* Browser Web Speech API wrappers. Everything degrades to text input; nothing here fabricates scores. */
 
@@ -89,37 +90,129 @@ export function useDictation(onText: (text: string) => void) {
   return { listening, error, start, stop, supported: typeof window !== "undefined" && sttSupported() };
 }
 
-/** Speak lines in sequence with browser TTS. Voices are synthetic – the UI must say so. */
+export type VoiceGender = "female" | "male";
+
+// "male" needs a word boundary, otherwise it also matches "female"
+const GENDER_HINTS: Record<VoiceGender, RegExp> = {
+  female: /(\bfemale\b|aria|jenny|emma|ava|sonia|libby|samantha|karen|zira|susan)/i,
+  male: /(\bmale\b|\bguy\b|andrew|brian|ryan|thomas|daniel|alex|david|george|mark)/i,
+};
+
+/** Higher is more natural. Browsers expose no quality flag, so this goes by the vendors' voice names. */
+export function voiceQuality(v: { name: string; lang: string }): number {
+  let score = 0;
+  if (/natural|neural/i.test(v.name)) score += 50;
+  if (/premium|enhanced|siri/i.test(v.name)) score += 40;
+  if (/google/i.test(v.name)) score += 30;
+  if (/online/i.test(v.name)) score += 10;
+  if (/desktop|compact|espeak|eloquence/i.test(v.name)) score -= 30;
+  if (/^en[-_](US|GB)/i.test(v.lang)) score += 5;
+  return score;
+}
+
+/** Best-sounding English voice, preferring the requested gender unless that costs a lot of quality. */
+export function pickVoice<T extends { name: string; lang: string }>(voices: T[], gender?: VoiceGender): T | undefined {
+  const ranked = voices.filter((v) => /^en/i.test(v.lang)).sort((a, b) => voiceQuality(b) - voiceQuality(a));
+  const best = ranked[0];
+  const match = gender && ranked.find((v) => GENDER_HINTS[gender].test(v.name));
+  return match && voiceQuality(match) >= voiceQuality(best) - 20 ? match : best;
+}
+
+/** Voices arrive asynchronously in most browsers; without waiting, the first play uses the robotic default. */
+function loadVoices(): Promise<SpeechSynthesisVoice[]> {
+  const now = window.speechSynthesis.getVoices();
+  if (now.length) return Promise.resolve(now);
+  return new Promise((resolve) => {
+    const done = () => resolve(window.speechSynthesis.getVoices());
+    window.speechSynthesis.addEventListener("voiceschanged", done, { once: true });
+    setTimeout(done, 1200);
+  });
+}
+
+// ---- server neural voice (only when a speech provider is configured on the server)
+let serverVoice: Promise<boolean> | null = null;
+const clips = new Map<string, string>();
+
+function serverVoiceAvailable(): Promise<boolean> {
+  serverVoice ??= fetch("/api/ai/status")
+    .then((r) => r.json())
+    .then((d: { speechServer?: boolean }) => d.speechServer === true)
+    .catch(() => false);
+  return serverVoice;
+}
+
+async function serverClip(text: string, voice: VoiceGender): Promise<string | null> {
+  const key = `${voice}:${text}`;
+  const cached = clips.get(key);
+  if (cached) return cached;
+  try {
+    const r = await fetch("/api/speech/synthesize", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(await authHeaders()) },
+      body: JSON.stringify({ text: text.slice(0, 800), voice }),
+    });
+    if (!r.ok) return null;
+    const url = URL.createObjectURL(await r.blob());
+    clips.set(key, url);
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+/** Speak lines in sequence: server neural voice if configured, otherwise the best browser voice. */
 export function useSpeaker() {
   const [speaking, setSpeaking] = useState(false);
-  const cancelled = useRef(false);
+  const run = useRef(0);
+  const player = useRef<HTMLAudioElement | null>(null);
 
-  const cancel = useCallback(() => {
-    cancelled.current = true;
+  const stopAudio = useCallback(() => {
+    run.current += 1;
+    player.current?.pause();
+    player.current = null;
     if (ttsSupported()) window.speechSynthesis.cancel();
-    setSpeaking(false);
   }, []);
 
+  const cancel = useCallback(() => {
+    stopAudio();
+    setSpeaking(false);
+  }, [stopAudio]);
+
   const speak = useCallback(
-    async (lines: { text: string; voice?: "female" | "male"; rate?: number }[]) => {
-      if (!ttsSupported()) return false;
-      cancelled.current = false;
-      window.speechSynthesis.cancel();
+    async (lines: { text: string; voice?: VoiceGender; rate?: number }[]) => {
+      stopAudio();
+      const mine = run.current;
       setSpeaking(true);
-      const voices = window.speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en"));
-      const pick = (g?: "female" | "male") => {
-        const hints = g === "male" ? /(male|david|daniel|alex|george|mark|guy)/i : /(female|zira|samantha|susan|karen|aria|jenny)/i;
-        return voices.find((v) => hints.test(v.name)) ?? voices[0];
-      };
+      const useServer = await serverVoiceAvailable();
+      const voices = ttsSupported() ? await loadVoices() : [];
       for (const line of lines) {
-        if (cancelled.current) break;
+        if (run.current !== mine) return true;
+        // very slow synthetic speech is what sounds most robotic
+        const rate = Math.max(0.75, line.rate ?? 1);
+        const url = useServer ? await serverClip(line.text, line.voice ?? "female") : null;
+        if (run.current !== mine) return true;
+        if (url) {
+          const audio = new Audio(url);
+          audio.playbackRate = rate;
+          player.current = audio;
+          const played = await new Promise<boolean>((resolve) => {
+            audio.onended = () => resolve(true);
+            audio.onpause = () => resolve(true);
+            audio.onerror = () => resolve(false);
+            audio.play().catch(() => resolve(false));
+          });
+          if (played) continue;
+        }
+        if (!ttsSupported()) continue;
         await new Promise<void>((resolve) => {
           const u = new SpeechSynthesisUtterance(line.text);
           u.lang = "en-US";
-          u.rate = line.rate ?? 0.95;
-          const v = pick(line.voice);
-          if (v) u.voice = v;
-          u.pitch = line.voice === "male" ? 0.85 : 1.1;
+          u.rate = rate;
+          const v = pickVoice(voices, line.voice);
+          if (v) {
+            u.voice = v;
+            u.lang = v.lang;
+          }
           // Safety net: some browsers never fire onend (no voices installed, headless mode).
           const guard = setTimeout(resolve, line.text.split(/\s+/).length * 700 + 2500);
           const done = () => {
@@ -131,14 +224,12 @@ export function useSpeaker() {
           window.speechSynthesis.speak(u);
         });
       }
-      setSpeaking(false);
+      if (run.current === mine) setSpeaking(false);
       return true;
     },
-    [],
+    [stopAudio],
   );
 
-  useEffect(() => () => {
-    if (ttsSupported()) window.speechSynthesis.cancel();
-  }, []);
+  useEffect(() => stopAudio, [stopAudio]);
   return { speaking, speak, cancel, supported: typeof window !== "undefined" && ttsSupported() };
 }

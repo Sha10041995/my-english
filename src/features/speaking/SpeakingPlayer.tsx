@@ -7,6 +7,7 @@ import { Button, Card, Notice, Pill, SourceBadge, Spinner } from "@/components/u
 import { demoTutorTurn, type Intensity, type TutorTurn } from "@/lib/assessment/feedback";
 import { VOCAB_BY_ID } from "@/content/vocabulary";
 import { activityHref, rankActivities } from "@/lib/learning-engine/recommend";
+import { authHeaders } from "@/lib/supabase-client";
 import type { ApplyResult } from "@/lib/learning-engine/apply";
 import { STT_MESSAGES, useDictation, useSpeaker } from "@/lib/speech-client";
 import { RECORDER_MESSAGES, TRANSCRIBE_MESSAGES, transcribeBlob, useRecorder, type TranscribeFailure } from "@/lib/audio-client";
@@ -87,7 +88,7 @@ export function SpeakingPlayer({ activity }: { activity: SpeakingActivity }) {
     try {
       const r = await fetch("/api/ai/tutor", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({ activityId: activity.id, learnerText: text, history, turnIndex, intensity, explanationLanguage: lang }),
       });
       if (!r.ok) throw new Error(r.status === 429 ? "rate" : "server");

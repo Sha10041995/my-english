@@ -7,6 +7,7 @@ import { Bar, Button, Card, Notice, Pill, SourceBadge, Spinner } from "@/compone
 import { RUBRIC_DIMENSIONS, ruleBasedWritingFeedback, type WritingFeedback } from "@/lib/assessment/feedback";
 import { VOCAB_BY_ID } from "@/content/vocabulary";
 import { activityHref, rankActivities } from "@/lib/learning-engine/recommend";
+import { authHeaders } from "@/lib/supabase-client";
 import type { ApplyResult } from "@/lib/learning-engine/apply";
 import { independentUses } from "@/lib/vocabulary/usage";
 import type { WritingActivity } from "@/types/domain";
@@ -41,7 +42,7 @@ export function WritingPlayer({ activity }: { activity: WritingActivity }) {
     try {
       const r = await fetch("/api/ai/writing", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({ activityId: activity.id, text, explanationLanguage: lang }),
       });
       if (r.status === 429) throw new Error("rate");

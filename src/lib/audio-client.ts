@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { authHeaders } from "./supabase-client";
 
 /**
  * Microphone recording for server-side transcription.
@@ -145,7 +146,7 @@ export async function transcribeBlob(blob: Blob): Promise<{ ok: true; text: stri
   const ext = blob.type.includes("mp4") ? "mp4" : blob.type.includes("ogg") ? "ogg" : "webm";
   form.set("audio", blob, `speech.${ext}`);
   try {
-    const r = await fetch("/api/speech/transcribe", { method: "POST", body: form, headers: { "x-audio-consent": "granted" } });
+    const r = await fetch("/api/speech/transcribe", { method: "POST", body: form, headers: { "x-audio-consent": "granted", ...(await authHeaders()) } });
     if (r.ok) {
       const d = (await r.json()) as { text?: string };
       return { ok: true, text: String(d.text ?? "").trim() };

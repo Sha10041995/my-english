@@ -40,6 +40,7 @@ export interface SpeechConfig {
   sttModel: string;
   ttsModel: string;
   ttsVoice: string;
+  ttsVoiceMale: string;
 }
 
 export function getSpeechConfig(env: Record<string, string | undefined> = process.env): SpeechConfig {
@@ -50,6 +51,7 @@ export function getSpeechConfig(env: Record<string, string | undefined> = proces
     baseUrl: env.SPEECH_BASE_URL ?? env.OPENAI_BASE_URL ?? "https://api.openai.com/v1",
     sttModel: env.SPEECH_STT_MODEL ?? "whisper-1",
     ttsModel: env.SPEECH_TTS_MODEL ?? "tts-1",
-    ttsVoice: env.SPEECH_TTS_VOICE ?? "alloy",
+    ttsVoice: env.SPEECH_TTS_VOICE ?? "nova",
+    ttsVoiceMale: env.SPEECH_TTS_VOICE_MALE ?? "onyx",
   };
 }

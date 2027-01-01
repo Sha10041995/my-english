@@ -12,3 +12,9 @@ export function getBrowserSupabase(): SupabaseClient | null {
   client = url && key ? createClient(url, key) : null;
   return client;
 }
+
+/** Bearer header for our own API when signed in; AI and speech routes require it once accounts are on. */
+export async function authHeaders(): Promise<Record<string, string>> {
+  const token = (await getBrowserSupabase()?.auth.getSession())?.data.session?.access_token;
+  return token ? { authorization: `Bearer ${token}` } : {};
+}

@@ -3,7 +3,7 @@ import { getSpeechConfig } from "@/lib/ai/config";
 import { errorJson, guardExpensive, parseBody } from "@/lib/server/http";
 
 export const runtime = "nodejs";
-const schema = z.object({ text: z.string().trim().min(1).max(800) });
+const schema = z.object({ text: z.string().trim().min(1).max(800), voice: z.enum(["female", "male"]).default("female") });
 
 export async function POST(req: Request) {
   const blocked = await guardExpensive(req, "tts", 30);
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     const res = await fetch(`${cfg.baseUrl}/audio/speech`, {
       method: "POST",
       headers: { authorization: `Bearer ${cfg.apiKey}`, "content-type": "application/json" },
-      body: JSON.stringify({ model: cfg.ttsModel, voice: cfg.ttsVoice, input: body.data.text, response_format: "mp3" }),
+      body: JSON.stringify({ model: cfg.ttsModel, voice: body.data.voice === "male" ? cfg.ttsVoiceMale : cfg.ttsVoice, input: body.data.text, response_format: "mp3" }),
       signal: AbortSignal.timeout(30_000),
     });
     if (!res.ok) return errorJson("speech_provider_error", "Speech service failed.", 502);

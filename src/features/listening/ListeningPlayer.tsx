@@ -73,7 +73,7 @@ export function ListeningPlayer({ activity }: { activity: ListeningActivity }) {
               <span className="text-sm text-muted">{L("Ijrolar", "Plays")}: {plays}</span>
             </div>
             <p className="mt-3 text-xs text-muted">
-              {L("Ovoz — brauzerning sintezlangan ovozi, haqiqiy ona tilida so'zlovchilar yozuvi emas.", "Audio is synthetic browser speech, not recordings of native speakers.")}
+              {L("Ovoz — sintezlangan (kompyuter) ovozi, haqiqiy ona tilida so'zlovchilar yozuvi emas.", "Audio is synthetic speech, not recordings of native speakers.")}
             </p>
           </>
         )}

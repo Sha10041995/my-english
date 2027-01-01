@@ -166,7 +166,7 @@ export function SpeakingPlayer({ activity }: { activity: SpeakingActivity }) {
             <li key={i} className={`max-w-[92%] rounded-2xl p-3 text-sm leading-relaxed ${m.role === "tutor" ? "self-start bg-surface" : "self-end bg-brand text-white"}`}>
               <p>{m.text}</p>
               {i === 0 && lang === "uz" && !englishOnly && <p className="mt-1 text-xs text-muted">{activity.openingUz}</p>}
-              {m.role === "tutor" && ttsOk && <button type="button" onClick={() => void speak([{ text: m.text, voice: "female" }])} className="mt-1 text-xs font-semibold text-brand">🔊 {L("Tinglash", "Listen")}</button>}
+              {m.role === "tutor" && ttsOk && <button type="button" onClick={() => void speak((m.turn ? [m.turn.reply, m.turn.followUp] : [m.text]).map((text) => ({ text, voice: "female" as const })))} className="mt-1 text-xs font-semibold text-brand">🔊 {L("Tinglash", "Listen")}</button>}
               {m.turn && <TurnFeedback turn={m.turn} lang={lang} />}
             </li>
           ))}

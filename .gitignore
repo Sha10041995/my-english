@@ -1,4 +1,7 @@
 node_modules
+tools/tts/node_modules
+tools/tts/lines.json
+tools/tts/*.wav
 .next
 .env
 .env.local

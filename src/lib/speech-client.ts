@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { audioKey } from "@/content/audio-lines";
+import manifest from "@/content/audio-manifest.json";
 import { authHeaders } from "./supabase-client";
 
 /* Browser Web Speech API wrappers. Everything degrades to text input; nothing here fabricates scores. */
@@ -160,7 +162,13 @@ async function serverClip(text: string, voice: VoiceGender): Promise<string | nu
   }
 }
 
-/** Speak lines in sequence: server neural voice if configured, otherwise the best browser voice. */
+/** Pre-generated neural recording of a fixed sentence, if there is one. */
+export function recordedClip(text: string, voice: VoiceGender = "female"): string | null {
+  const file = (manifest as Record<string, string>)[audioKey(voice, text)];
+  return file ? `/audio/${file}` : null;
+}
+
+/** Speak lines in sequence: bundled recording first, then the server voice if configured, then the browser. */
 export function useSpeaker() {
   const [speaking, setSpeaking] = useState(false);
   const run = useRef(0);
@@ -183,13 +191,11 @@ export function useSpeaker() {
       stopAudio();
       const mine = run.current;
       setSpeaking(true);
-      const useServer = await serverVoiceAvailable();
-      const voices = ttsSupported() ? await loadVoices() : [];
       for (const line of lines) {
         if (run.current !== mine) return true;
         // very slow synthetic speech is what sounds most robotic
         const rate = Math.max(0.75, line.rate ?? 1);
-        const url = useServer ? await serverClip(line.text, line.voice ?? "female") : null;
+        const url = recordedClip(line.text, line.voice) ?? ((await serverVoiceAvailable()) ? await serverClip(line.text, line.voice ?? "female") : null);
         if (run.current !== mine) return true;
         if (url) {
           const audio = new Audio(url);
@@ -204,6 +210,7 @@ export function useSpeaker() {
           if (played) continue;
         }
         if (!ttsSupported()) continue;
+        const voices = await loadVoices();
         await new Promise<void>((resolve) => {
           const u = new SpeechSynthesisUtterance(line.text);
           u.lang = "en-US";
@@ -231,5 +238,6 @@ export function useSpeaker() {
   );
 
   useEffect(() => stopAudio, [stopAudio]);
-  return { speaking, speak, cancel, supported: typeof window !== "undefined" && ttsSupported() };
+  // recordings only need an <audio> element, so playback works even without browser speech synthesis
+  return { speaking, speak, cancel, supported: typeof window !== "undefined" };
 }

@@ -22,6 +22,9 @@ npm run test:e2e     # Playwright against the production build (uses installed M
                      # set PW_CHANNEL=chromium after `npx playwright install chromium` otherwise)
 ```
 
+## Play (the one-tap game)
+`/play` needs no choices: new words are met in a sentence, picked, built from tiles and finally used in the learner's own sentence, following the same SRS states as the Vocabulary page (a word "grows" in a garden). Grammar is played as "which sounds right?" and the pattern is named only afterwards. Each finished round unlocks the next part of a short story. Rules live in `src/lib/games/round.ts`. Whether this makes learning faster has not been tested with real learners.
+
 ## Modes
 
 | Capability | Demo (no env vars) | Configured |

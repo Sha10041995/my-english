@@ -6,6 +6,7 @@ export type Lang = "uz" | "en";
 
 const dict = {
   "nav.dashboard": { uz: "Bosh sahifa", en: "Dashboard" },
+  "nav.play": { uz: "O'yin", en: "Play" },
   "nav.learn": { uz: "O'rganish", en: "Learn" },
   "nav.speaking": { uz: "AI suhbat", en: "AI Speaking" },
   "nav.reading": { uz: "O'qish", en: "Reading" },

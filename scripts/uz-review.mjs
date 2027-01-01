@@ -54,6 +54,10 @@ export function collect() {
     for (const m of text.matchAll(new RegExp(String.raw`\bv\(\s*${STR},\s*${STR},\s*"(?:A0|A1|A2|B1|B2)",\s*${STR},\s*${STR},\s*${STR}`, "g"))) {
       add("vocab", m[6], m[5], m[5], m.index);
     }
+    // game sentence pairs: p("right", "wrong", "uz") – content/games.ts only
+    if (rel === "src/content/games.ts") {
+      for (const m of text.matchAll(new RegExp(String.raw`\bp\(${STR},\s*${STR},\s*${STR}\)`, "g"))) add("pair", m[1], m[3], m[3], m.index);
+    }
     dynamic += (text.match(/\bL\(\s*`/g) ?? []).length + (text.match(/\bL\([^`)]*,\s*`/g) ?? []).length;
   }
   // de-duplicate identical (file, uz) pairs

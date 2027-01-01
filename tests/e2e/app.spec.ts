@@ -224,3 +224,22 @@ test("voice recording: a speech-service outage is reported as not the learner's 
   await page.locator("#speak-input").fill("Typed answer after outage.");
   await expect(page.getByRole("button", { name: "Yuborish" })).toBeEnabled();
 });
+
+test("play: a lazy newcomer gets from first screen to a finished round with taps only", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /darrov o‘ynayman|darrov o'ynayman/ }).click();
+  await expect(page).toHaveURL(/\/play/);
+  await page.getByRole("button", { name: "▶ O'ynash" }).click();
+  const cont = page.getByRole("button", { name: /Davom etish/ });
+  const skip = page.getByRole("button", { name: "Bilmayman" });
+  for (let i = 0; i < 40; i++) {
+    if (await page.getByRole("button", { name: /Yana o'ynash/ }).isVisible()) break;
+    if (await cont.isVisible()) await cont.click();
+    else await skip.click();
+  }
+  await expect(page.getByText(/Hikoya · 1-qism/)).toBeVisible();
+  await expect(page.getByText(/So'z bog'ingiz \(3\)/)).toBeVisible();
+  const st = await page.evaluate(() => JSON.parse(localStorage.getItem("linguaquest:state:v1")!));
+  expect(st.attempts.map((a: { activityId: string }) => a.activityId)).toEqual(["game-words", "game-grammar"]);
+  expect(Object.keys(st.vocab)).toHaveLength(3); // new-word budget for a 10-minute learner
+});

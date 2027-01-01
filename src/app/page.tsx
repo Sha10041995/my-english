@@ -38,6 +38,11 @@ export default function Dashboard() {
         </div>
       </header>
 
+      <Card className="bg-night text-center text-white">
+        <p className="text-lg font-bold">{L("1 daqiqalik o'yin — hech narsa tanlamang, bosing.", "A one-minute game — nothing to choose, just tap.")}</p>
+        <LinkButton href="/play" className="mt-3 min-h-16 w-full text-xl">▶ {L("O'ynash", "Play")}</LinkButton>
+      </Card>
+
       {!state.placementDone && (
         <Card className="border-brand/30 bg-brand-soft">
           <p className="font-semibold">{t("dash.noPlacement", lang)}</p>

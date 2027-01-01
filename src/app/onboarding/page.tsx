@@ -44,6 +44,9 @@ export default function OnboardingPage() {
           <p className="text-sm text-muted">{L("Ingliz tili: noldan B2 sari — kichik, aniq qadamlar bilan", "English from zero toward B2 — in small, measurable steps")}</p>
         </div>
       </div>
+      {step === 0 && (
+        <Button className="min-h-16 text-lg" onClick={() => finish("/play")}>▶ {L("Savollarsiz, darrov o'ynayman", "No questions, just play")}</Button>
+      )}
       <Card>
         <div className="mb-4 flex items-center justify-between">
           <Pill>{step + 1} / {STEPS}</Pill>

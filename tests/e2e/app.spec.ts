@@ -1,3 +1,4 @@
+import { DAY_1, NOTE, THINGS } from "../../src/content/signal/day1";
 import { expect, test, type Page } from "@playwright/test";
 
 async function onboard(page: Page) {
@@ -228,7 +229,7 @@ test("voice recording: a speech-service outage is reported as not the learner's 
 test("play: a lazy newcomer gets from first screen to a finished round with taps only", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /darrov o‘ynayman|darrov o'ynayman/ }).click();
-  await expect(page).toHaveURL(/\/story/);
+  await expect(page).toHaveURL(/\/quest/);
   await page.goto("/play");
   await page.getByRole("button", { name: "▶ O'ynash" }).click();
   const cont = page.getByRole("button", { name: /Davom etish/ });
@@ -248,6 +249,8 @@ test("play: a lazy newcomer gets from first screen to a finished round with taps
 test("adventure: choices, a sentence built by tapping, and an ending", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /darrov/ }).click();
+  await page.waitForURL(/\/quest/);
+  await page.goto("/story");
   await page.getByRole("button", { name: "▶ Boshlash" }).click();
   const then = page.getByRole("button", { name: /Keyin-chi/ });
   const talk = async (n: number) => { for (let i = 0; i < n; i++) await then.click(); };
@@ -272,4 +275,53 @@ test("adventure: choices, a sentence built by tapping, and an ending", async ({ 
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem("linguaquest:state:v1")!));
   expect(st.attempts.at(-1).activityId).toBe("story-ch1");
   expect(st.vocab.market).toBeTruthy();
+});
+
+test("SIGNAL day 1 can be played from waking up to the note", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: /darrov/ }).click();
+  await page.getByRole("button", { name: /Uyg'onish/ }).click();
+  await expect(page.locator("canvas")).toBeVisible();
+  const click = (name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" }).click();
+  for (const step of DAY_1) {
+    if (step.kind === "talk" || step.kind === "rest") await click(step.kind === "rest" ? /Davom etaman/ : "▶ Davom");
+    else if (step.kind === "name") {
+      await page.getByLabel("My name is …").fill("Ali");
+      await click("Aytish");
+    } else if (step.kind === "explore") {
+      for (const id of step.ids) await click(THINGS[id].en);
+      await click("▶ Davom");
+    } else if (step.kind === "find") {
+      for (const id of step.targets) await click(THINGS[id].en);
+    } else if (step.kind === "build") {
+      for (const w of step.target.split(" ")) await page.getByRole("button", { name: w, exact: true }).first().click();
+      await click("▶ Davom");
+    } else if (step.kind === "count") {
+      for (let i = 1; i <= 10; i++) await click(`lamp ${i}`);
+      await click("▶ Davom");
+    } else if (step.kind === "code") {
+      for (const d of step.digits) await click(String(d));
+      await click(/Ochildi/);
+    } else if (step.kind === "shop") {
+      for (let i = 0; i < step.price; i++) await click(/\+\$1/);
+      await click("To'lash");
+      await click("▶ Davom");
+    } else if (step.kind === "choice") {
+      await click(step.options[0].label);
+      await click("▶ Davom");
+    } else if (step.kind === "write") {
+      await page.locator("#diary").fill("I want coffee.");
+      await click("Yozdim");
+    } else if (step.kind === "end") {
+      await click(/Olish/);
+    }
+  }
+  await expect(page.getByText(NOTE.en)).toBeVisible();
+  const st = await page.evaluate(() => JSON.parse(localStorage.getItem("linguaquest:state:v1")!));
+  expect(st.vocab.bed).toBeTruthy();
+  expect(st.vocab.key).toBeTruthy();
+  expect(errors).toEqual([]);
 });

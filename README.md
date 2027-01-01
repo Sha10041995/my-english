@@ -25,6 +25,9 @@ npm run test:e2e     # Playwright against the production build (uses installed M
 ## Play (the one-tap game)
 `/play` needs no choices: new words are met in a sentence, picked, built from tiles and finally used in the learner's own sentence, following the same SRS states as the Vocabulary page (a word "grows" in a garden). Grammar is played as "which sounds right?" and the pattern is named only afterwards. Each finished round unlocks the next part of a short story. Rules live in `src/lib/games/round.ts`. Whether this makes learning faster has not been tested with real learners.
 
+## SIGNAL (30-day story)
+`/quest` is a story told in 3D scenes (three.js, primitives only) with simulators: explore and tap, listen-and-find, sentence building, number codes, shopping. Only **day 1** exists; the 30-day plan and the honest level expectations are in [docs/SIGNAL_30.md](docs/SIGNAL_30.md). Thirty days cannot take a beginner to C1. Day length and learning effect have not been measured with real learners.
+
 ## Audio
 Fixed sentences are pre-rendered to `public/audio/*.mp3` with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0), a synthetic neural voice. After editing content run `npm install` once inside `tools/tts`, then `npm run audio` (only new sentences are rendered; a unit test fails if one is missing). Live AI replies have no recording and use the server or browser voice.
 

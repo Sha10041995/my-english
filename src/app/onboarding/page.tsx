@@ -45,7 +45,7 @@ export default function OnboardingPage() {
         </div>
       </div>
       {step === 0 && (
-        <Button className="min-h-16 text-lg" onClick={() => finish("/story")}>▶ {L("Savollarsiz, darrov o'ynayman", "No questions, just play")}</Button>
+        <Button className="min-h-16 text-lg" onClick={() => finish("/quest")}>▶ {L("Savollarsiz, darrov o'ynayman", "No questions, just play")}</Button>
       )}
       <Card>
         <div className="mb-4 flex items-center justify-between">

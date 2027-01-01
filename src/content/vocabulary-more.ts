@@ -4,6 +4,15 @@ import { v } from "./vocab-builder";
 /** Additional original items. Uzbek glosses are drafts pending native-speaker review (see docs/UZBEK_REVIEW.md). */
 export const MORE_VOCABULARY: VocabItem[] = [
   // A0–A1
+  v("bed", "bed", "A0", "noun", "karavot", "a thing you sleep on", "The bed is soft.", ["bed", "beds"], ["go to bed"]),
+  v("door", "door", "A0", "noun", "eshik", "you open it to go in or out", "Open the door, please.", ["door", "doors"], ["open the door"]),
+  v("window", "window", "A0", "noun", "deraza", "glass in a wall that you can see through", "I look out of the window.", ["window", "windows"], ["open the window"]),
+  v("table", "table", "A0", "noun", "stol", "furniture with a flat top", "The book is on the table.", ["table", "tables"], ["on the table"]),
+  v("key", "key", "A0", "noun", "kalit", "it opens a lock", "Where is my key?", ["key", "keys"], ["door key"]),
+  v("bread", "bread", "A0", "noun", "non", "a basic food baked from flour", "I want bread.", ["bread"], ["a loaf of bread"]),
+  v("phone", "phone", "A0", "noun", "telefon", "a thing you use to call people", "My phone is on the table.", ["phone", "phones"], ["answer the phone"]),
+  v("coffee", "coffee", "A0", "noun", "qahva", "a hot dark drink", "Coffee, please.", ["coffee", "coffees"], ["a cup of coffee"]),
+  v("open", "open", "A0", "verb", "ochmoq", "to make something not closed", "I open the window.", ["open", "opens", "opened", "opening"], ["open the door"]),
   v("book", "book", "A0", "noun", "kitob", "pages with words you read", "I read a book every week.", ["book", "books"], ["read a book", "good book"]),
   v("house", "house", "A0", "noun", "uy", "a building where people live", "My house is near the park.", ["house", "houses"], ["small house", "at the house"]),
   v("friend", "friend", "A0", "noun", "do'st", "a person you like and know well", "My friend lives in Bukhara.", ["friend", "friends"], ["best friend", "old friend"]),

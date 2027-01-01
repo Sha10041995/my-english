@@ -10,6 +10,7 @@ import { Bar, Notice } from "./ui";
 
 const NAV: { href: string; key: TKey; icon: string }[] = [
   { href: "/", key: "nav.dashboard", icon: "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" },
+  { href: "/story", key: "nav.story", icon: "M4 4l6 2 4-2 6 2v14l-6-2-4 2-6-2zM10 6v14m4-16v14" },
   { href: "/play", key: "nav.play", icon: "M8 5v14l11-7z" },
   { href: "/learn", key: "nav.learn", icon: "M3 6l9-3 9 3v6c0 5-4 8-9 9-5-1-9-4-9-9z" },
   { href: "/speaking", key: "nav.speaking", icon: "M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zm-7 9a7 7 0 0014 0m-7 7v3" },

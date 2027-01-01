@@ -228,7 +228,8 @@ test("voice recording: a speech-service outage is reported as not the learner's 
 test("play: a lazy newcomer gets from first screen to a finished round with taps only", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /darrov o‘ynayman|darrov o'ynayman/ }).click();
-  await expect(page).toHaveURL(/\/play/);
+  await expect(page).toHaveURL(/\/story/);
+  await page.goto("/play");
   await page.getByRole("button", { name: "▶ O'ynash" }).click();
   const cont = page.getByRole("button", { name: /Davom etish/ });
   const skip = page.getByRole("button", { name: "Bilmayman" });
@@ -242,4 +243,28 @@ test("play: a lazy newcomer gets from first screen to a finished round with taps
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem("linguaquest:state:v1")!));
   expect(st.attempts.map((a: { activityId: string }) => a.activityId)).toEqual(["game-words", "game-grammar"]);
   expect(Object.keys(st.vocab)).toHaveLength(3); // new-word budget for a 10-minute learner
+});
+
+test("adventure: choices, a sentence built by tapping, and an ending", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /darrov/ }).click();
+  await page.getByRole("button", { name: "▶ Boshlash" }).click();
+  const then = page.getByRole("button", { name: /Keyin-chi/ });
+  const talk = async (n: number) => { for (let i = 0; i < n; i++) await then.click(); };
+  const tap = async (words: string[]) => { for (const w of words) await page.getByRole("button", { name: w, exact: true }).click(); };
+  const pick = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await talk(2); await pick("Take the phone");
+  await talk(1); await pick("Help, at the market");
+  await talk(1); await tap(["Yes,", "I", "have", "it."]);
+  await pick("At the station, at ten"); // a listening mistake costs a lamp
+  await expect(page.getByText(/Bir chiroq o'chdi/)).toBeVisible();
+  await page.getByRole("button", { name: /Davom etish/ }).click();
+  await talk(1); await tap(["How", "much", "is", "it?"]);
+  await talk(1); await pick("To the quiet room at the station");
+  await talk(1); await pick("Open the letter");
+  await talk(1);
+  await expect(page.getByText("Sir boshlandi")).toBeVisible();
+  const st = await page.evaluate(() => JSON.parse(localStorage.getItem("linguaquest:state:v1")!));
+  expect(st.attempts.at(-1).activityId).toBe("story-ch1");
+  expect(st.vocab.market).toBeTruthy();
 });

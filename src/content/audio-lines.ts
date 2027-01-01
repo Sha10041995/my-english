@@ -1,6 +1,7 @@
 import { LISTENING, READING, SPEAKING } from "./activities";
 import { PATTERNS } from "./games";
 import { PLACEMENT_BANK } from "./placement";
+import { STORY_NODES, VOICE_OF } from "./story";
 import { VOCABULARY } from "./vocabulary";
 
 export interface AudioLine {
@@ -15,6 +16,10 @@ const TUTOR_LINES = ["Thank you. I'd like to hear more.", "Thanks for sharing th
 export function audioLines(): AudioLine[] {
   const female = (text: string): AudioLine => ({ voice: "female", text });
   const lines: AudioLine[] = [
+    ...Object.values(STORY_NODES).flatMap((n) => [
+      ...n.lines.map((l) => ({ voice: VOICE_OF[l.who], text: l.en })),
+      ...(n.build ? [{ voice: "male" as const, text: n.build.target }] : []),
+    ]),
     ...VOCABULARY.map((v) => female(v.example)),
     ...LISTENING.flatMap((a) => a.script.map((s) => ({ voice: a.speakers[s.speaker]?.voice ?? "female", text: s.line }))),
     ...READING.map((a) => female(a.text.replace(/\n+/g, " "))),

@@ -39,8 +39,8 @@ export default function Dashboard() {
       </header>
 
       <Card className="bg-night text-center text-white">
-        <p className="text-lg font-bold">{L("1 daqiqalik o'yin — hech narsa tanlamang, bosing.", "A one-minute game — nothing to choose, just tap.")}</p>
-        <LinkButton href="/play" className="mt-3 min-h-16 w-full text-xl">▶ {L("O'ynash", "Play")}</LinkButton>
+        <p className="text-lg font-bold">{L("Sarguzasht: avtobusda topilgan telefon kimniki?", "Adventure: whose phone was left on the bus?")}</p>
+        <LinkButton href="/story" className="mt-3 min-h-16 w-full text-xl">▶ {L("Hikoyaga kirish", "Enter the story")}</LinkButton>
       </Card>
 
       {!state.placementDone && (

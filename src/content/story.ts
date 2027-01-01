@@ -1,6 +1,7 @@
-import type { Localized } from "@/types/domain";
+import type { Level, Localized } from "@/types/domain";
+import { CHAPTER_2, CHAPTER_3 } from "./story-more";
 
-export type Place = "bus" | "room" | "door" | "market" | "station" | "box";
+export type Place = "bus" | "room" | "door" | "market" | "station" | "box" | "train" | "registan" | "library";
 export type Who = "narrator" | "phone" | "woman" | "man" | "aziz";
 
 export const VOICE_OF: Record<Who, "female" | "male"> = { narrator: "female", phone: "female", woman: "female", man: "male", aziz: "male" };
@@ -30,7 +31,7 @@ export interface StoryNode {
   options?: Option[];
   /** say it yourself: tap the tiles in order */
   build?: { target: string; next: string };
-  ending?: { id: "truth" | "safe" | "lost"; title: Localized };
+  ending?: { id: string; title: Localized };
 }
 
 const l = (who: Who, en: string, uz: string): Line => ({ who, en, uz });
@@ -43,11 +44,10 @@ export const ITEMS: Record<string, { icon: string; name: Localized }> = {
   photo: { icon: "🖼️", name: t("Photo", "Surat") },
 };
 
-export const START = "bus";
 export const LIVES = 3;
 
 /** Original story. Uzbek strings are drafts pending native-speaker review. */
-export const STORY_NODES: Record<string, StoryNode> = {
+const CHAPTER_1: Record<string, StoryNode> = {
   bus: {
     place: "bus",
     lines: [
@@ -170,3 +170,20 @@ export const STORY_NODES: Record<string, StoryNode> = {
     ending: { id: "lost", title: t("The door stays closed", "Eshik yopiq qoldi") },
   },
 };
+
+export interface Chapter {
+  number: number;
+  level: Level;
+  title: string;
+  blurb: Localized;
+  place: Place;
+  start: string;
+  nodes: Record<string, StoryNode>;
+  names: Partial<Record<Who, string>>;
+}
+
+export const CHAPTERS: Chapter[] = [
+  { number: 1, level: "A1", title: "The Phone on the Bus", place: "bus", start: "bus", nodes: CHAPTER_1, names: { woman: "Woman", man: "Old man" }, blurb: t("You are Aziz. You find a stranger's phone on a night bus.", "Siz — Azizsiz. Tunda avtobusda begona telefon topdingiz.") },
+  { number: 2, level: "A2", title: "The Road to Samarkand", place: "train", start: "ticket", nodes: CHAPTER_2, names: { woman: "Malika", man: "Man" }, blurb: t("The woman is Malika. Her father's secret is in Samarkand, and someone is following you.", "Ayolning ismi Malika. Otasining siri Samarqandda, va sizni kimdir kuzatyapti.") },
+  { number: 3, level: "B1", title: "The Last Page", place: "library", start: "library", nodes: CHAPTER_3, names: { woman: "Malika", man: "Her father's note" }, blurb: t("One page is still missing. Find it, and decide how the story ends.", "Bitta sahifa hali yetishmayapti. Uni toping va hikoya qanday tugashini hal qiling.") },
+];

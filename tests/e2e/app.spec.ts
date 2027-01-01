@@ -264,6 +264,11 @@ test("adventure: choices, a sentence built by tapping, and an ending", async ({ 
   await talk(1); await pick("Open the letter");
   await talk(1);
   await expect(page.getByText("Sir boshlandi")).toBeVisible();
+  // finishing a chapter opens the next one
+  await page.getByRole("button", { name: /Keyingi bob: The Road to Samarkand/ }).click();
+  await expect(page.getByText(/The next morning/)).toBeVisible();
+  await page.getByRole("button", { name: "Chiqish" }).click();
+  await expect(page.getByRole("button", { name: /3\. The Last Page/ })).toBeDisabled();
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem("linguaquest:state:v1")!));
   expect(st.attempts.at(-1).activityId).toBe("story-ch1");
   expect(st.vocab.market).toBeTruthy();

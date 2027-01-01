@@ -3,14 +3,14 @@
 import { useRef, useState } from "react";
 import { useApp } from "@/components/AppProvider";
 import { Button, LinkButton, Pill } from "@/components/ui";
-import { ITEMS, LIVES, START, STORY_NODES, VOICE_OF, type Option, type Who } from "@/content/story";
+import { CHAPTERS, ITEMS, LIVES, VOICE_OF, type Chapter, type Option, type Who } from "@/content/story";
 import { VOCAB_BY_ID } from "@/content/vocabulary";
 import { playCue } from "@/lib/games/sound";
 import { useSpeaker } from "@/lib/speech-client";
 import { seededShuffle } from "@/lib/vocabulary/selection";
 import { SceneArt } from "./SceneArt";
 
-const NAMES: Record<Who, string> = { narrator: "", phone: "📱 Message", woman: "Woman", man: "Old man", aziz: "Aziz" };
+const NAMES: Record<Who, string> = { narrator: "", phone: "📱 Message", woman: "Woman", man: "Man", aziz: "Aziz" };
 const ENDINGS_KEY = "linguaquest:endings";
 
 function readEndings(): string[] {
@@ -23,6 +23,7 @@ function readEndings(): string[] {
 }
 
 interface Run {
+  chapter: Chapter;
   node: string;
   line: number;
   lives: number;
@@ -31,10 +32,10 @@ interface Run {
   tries: { itemId: string; mode: "recognition"; success: boolean }[];
 }
 
-const newRun = (): Run => ({ node: START, line: 0, lives: LIVES, bag: [], met: [], tries: [] });
+const newRun = (chapter: Chapter): Run => ({ chapter, node: chapter.start, line: 0, lives: LIVES, bag: [], met: [], tries: [] });
 
 export function StoryView() {
-  const { lang, recordAttempt } = useApp();
+  const { lang, state, recordAttempt } = useApp();
   const L = (uz: string, en: string) => (lang === "uz" ? uz : en);
   const [run, setRun] = useState<Run | null>(null);
   const [endings, setEndings] = useState<string[]>(() => (typeof window === "undefined" ? [] : readEndings()));
@@ -45,39 +46,44 @@ export function StoryView() {
   const startedAt = useRef(0);
   const { speak, cancel } = useSpeaker();
 
-  const say = (nodeId: string, index: number) => {
-    const line = STORY_NODES[nodeId].lines[index];
+  const finished = (c: Chapter) =>
+    endings.some((id) => Object.values(c.nodes).some((n) => n.ending?.id === id)) || state.attempts.some((a) => a.activityId === `story-ch${c.number}` && a.note?.startsWith("ending:"));
+  const unlocked = (c: Chapter) => c.number === 1 || finished(CHAPTERS[c.number - 2]);
+  const endingCount = (c: Chapter) => Object.values(c.nodes).filter((n) => n.ending && endings.includes(n.ending.id)).length;
+
+  const say = (chapter: Chapter, nodeId: string, index: number) => {
+    const line = chapter.nodes[nodeId].lines[index];
     void speak([{ text: line.en, voice: VOICE_OF[line.who] }]);
   };
 
-  function begin() {
+  function begin(chapter: Chapter) {
     startedAt.current = Date.now();
     setDead(false);
-    setRun(newRun());
+    setRun(newRun(chapter));
     setPicked([]);
     setWrongPick(null);
-    say(START, 0);
+    say(chapter, chapter.start, 0);
   }
 
-  function record(r: Run) {
+  function record(r: Run, note: string) {
     recordAttempt({
-      activityId: "story-ch1", kind: "review", skill: "vocabulary", level: "A1",
+      activityId: `story-ch${r.chapter.number}`, kind: "review", skill: "vocabulary", level: r.chapter.level,
       score: r.tries.length ? r.tries.filter((x) => x.success).length / r.tries.length : 0.5,
-      durationSeconds: (new Date().getTime() - startedAt.current) / 1000, source: "auto-graded", note: "story chapter 1",
+      durationSeconds: (new Date().getTime() - startedAt.current) / 1000, source: "auto-graded", note,
       encounteredVocab: [...new Set(r.met)], retrievals: r.tries, units: r.tries.length, skipSkillUpdate: true,
     });
   }
 
   function enter(r: Run, nodeId: string) {
-    const node = STORY_NODES[nodeId];
+    const node = r.chapter.nodes[nodeId];
     setPicked([]);
     setTranslate(false);
     setWrongPick(null);
     const next = { ...r, node: nodeId, line: 0 };
     setRun(next);
-    say(nodeId, 0);
+    say(r.chapter, nodeId, 0);
     if (node.ending) {
-      record({ ...next, met: [...next.met, ...(node.words ?? [])] });
+      record({ ...next, met: [...next.met, ...(node.words ?? [])] }, `ending:${node.ending.id}`);
       const all = [...new Set([...endings, node.ending.id])];
       setEndings(all);
       try {
@@ -90,22 +96,34 @@ export function StoryView() {
   }
 
   if (!run) {
+    const current = [...CHAPTERS].reverse().find(unlocked) ?? CHAPTERS[0];
     return (
       <div className="overflow-hidden rounded-3xl bg-night text-white">
-        <SceneArt place="bus" speaker="phone" label="Aziz on the night bus, a phone glowing on the seat" />
+        <SceneArt place={current.place} speaker="phone" label={current.title} />
         <div className="grid gap-3 p-5 text-center">
-          <p className="text-xs uppercase tracking-widest text-sun">{L("1-bob", "Chapter 1")}</p>
-          <h1 className="text-3xl font-extrabold">The Phone on the Bus</h1>
-          <p className="text-[#b9c2dc]">{L("Siz — Azizsiz. Tunda avtobusda begona telefon topdingiz. Har tanlovingiz hikoyani o'zgartiradi.", "You are Aziz. You find a stranger's phone on a night bus. Every choice changes the story.")}</p>
-          <Button className="min-h-16 text-xl" onClick={begin}>▶ {L("Boshlash", "Start")}</Button>
-          <p className="text-sm text-[#b9c2dc]">🏁 {L("Topilgan yakunlar", "Endings found")}: {endings.length}/3 · 🔊 {L("ovozni yoqing", "turn sound on")}</p>
+          <p className="text-xs uppercase tracking-widest text-sun">{L(`${current.number}-bob`, `Chapter ${current.number}`)}</p>
+          <h1 className="text-3xl font-extrabold">{current.title}</h1>
+          <p className="text-[#b9c2dc]">{current.blurb[lang]}</p>
+          <Button className="min-h-16 text-xl" onClick={() => begin(current)}>▶ {L("Boshlash", "Start")}</Button>
+          <p className="text-sm text-[#b9c2dc]">🔊 {L("ovozni yoqing · har tanlov hikoyani o'zgartiradi", "turn sound on · every choice changes the story")}</p>
+          <ul className="grid gap-2 text-left">
+            {CHAPTERS.map((c) => (
+              <li key={c.number}>
+                <button type="button" disabled={!unlocked(c)} onClick={() => begin(c)} className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-white/20 px-4 disabled:opacity-40">
+                  <span>{unlocked(c) ? "📖" : "🔒"} {c.number}. {c.title} <span className="text-xs text-[#b9c2dc]">{c.level}</span></span>
+                  <span className="text-sm">🏁 {endingCount(c)}/3</span>
+                </button>
+              </li>
+            ))}
+          </ul>
           <LinkButton href="/play" variant="secondary">{L("Yoki tezkor so'z o'yini", "Or a quick word round")}</LinkButton>
         </div>
       </div>
     );
   }
 
-  const node = STORY_NODES[run.node];
+  const node = run.chapter.nodes[run.node];
+  const nextChapter = CHAPTERS[run.chapter.number];
   const line = node.lines[run.line];
   const more = run.line < node.lines.length - 1;
   const tiles = node.build ? seededShuffle(node.build.target.split(" "), node.build.target) : [];
@@ -116,7 +134,7 @@ export function StoryView() {
     const index = run!.line + 1;
     setRun({ ...run!, line: index });
     setTranslate(false);
-    say(run!.node, index);
+    say(run!.chapter, run!.node, index);
   }
 
   function apply(o: Option): Run {
@@ -139,7 +157,7 @@ export function StoryView() {
     setRun(next);
     if (next.lives <= 0) {
       cancel();
-      record(next);
+      record(next, "out of lamps");
       return setDead(true);
     }
     setWrongPick(o);
@@ -173,16 +191,16 @@ export function StoryView() {
         <div className="grid gap-3 p-5 text-center">
           <p className="text-4xl" aria-hidden="true">🌑</p>
           <p className="text-xl font-bold">{L("Chiroqlar o'chdi. Aziz adashib qoldi.", "The lamps are out. Aziz is lost.")}</p>
-          <Button className="min-h-14" onClick={begin}>{L("Qaytadan boshlash", "Try again")}</Button>
+          <Button className="min-h-14" onClick={() => begin(run.chapter)}>{L("Qaytadan boshlash", "Try again")}</Button>
         </div>
       ) : (
         <div className="grid gap-3 p-4">
           <div key={`${run.node}-${run.line}`} className="pop-in rounded-2xl bg-white p-4 text-ink">
-            {NAMES[line.who] && <p className="text-xs font-bold uppercase text-brand">{NAMES[line.who]}</p>}
+            {NAMES[line.who] && <p className="text-xs font-bold uppercase text-brand">{run.chapter.names[line.who] ?? NAMES[line.who]}</p>}
             <p className="text-xl font-semibold leading-relaxed">{secret ? "🎧 • • • • • •" : line.en}</p>
             {translate && !secret && <p className="mt-1 text-muted">{line.uz}</p>}
             <div className="mt-2 flex gap-2">
-              <button type="button" className="min-h-11 rounded-xl border border-line px-3 text-sm font-semibold text-brand" onClick={() => say(run.node, run.line)}>🔊 {L("Yana", "Again")}</button>
+              <button type="button" className="min-h-11 rounded-xl border border-line px-3 text-sm font-semibold text-brand" onClick={() => say(run.chapter, run.node, run.line)}>🔊 {L("Yana", "Again")}</button>
               {lang === "uz" && !secret && <button type="button" className="min-h-11 rounded-xl border border-line px-3 text-sm" onClick={() => setTranslate((x) => !x)}>Tarjima</button>}
             </div>
           </div>
@@ -200,9 +218,10 @@ export function StoryView() {
             <Button className="min-h-14 text-lg" onClick={advance}>▶ {L("Keyin-chi?", "Then?")}</Button>
           ) : node.ending ? (
             <div className="grid gap-2 text-center">
-              <p className="text-sm uppercase tracking-widest text-sun">{L("Yakun", "Ending")} {endings.length}/3</p>
+              <p className="text-sm uppercase tracking-widest text-sun">{L("Yakun", "Ending")} {endingCount(run.chapter)}/3</p>
               <p className="text-2xl font-extrabold">{node.ending.title[lang]}</p>
-              <Button className="min-h-14" onClick={begin}>{L("Boshqacha tanlab ko'rish", "Try different choices")}</Button>
+              {nextChapter && <Button className="min-h-16 text-lg" onClick={() => begin(nextChapter)}>▶ {L("Keyingi bob", "Next chapter")}: {nextChapter.title}</Button>}
+              <Button variant="secondary" onClick={() => begin(run.chapter)}>{L("Boshqacha tanlab ko'rish", "Try different choices")}</Button>
               <LinkButton href="/play" variant="secondary">{L("Shu so'zlar bilan o'ynash", "Play with these words")}</LinkButton>
             </div>
           ) : (

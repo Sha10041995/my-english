@@ -34,6 +34,9 @@ const SKY: Record<Place, [string, string]> = {
   market: ["#7fc8f8", "#fde3a7"],
   station: ["#1f3350", "#54708f"],
   box: ["#3b2a14", "#a4702c"],
+  train: ["#5b8bd0", "#f4c28a"],
+  registan: ["#4a86c5", "#f6d9a0"],
+  library: ["#2b1d14", "#5c4030"],
 };
 
 function Backdrop({ place }: { place: Place }) {
@@ -102,6 +105,52 @@ function Backdrop({ place }: { place: Place }) {
           <circle cx="222" cy="128" r="5" fill="#ffd86b" />
           <rect x="95" y="80" width="42" height="36" fill="#ffd86b" opacity="0.8" />
           <rect y="180" width="400" height="40" fill="#15132b" />
+        </g>
+      );
+    case "train":
+      return (
+        <g>
+          <path d="M0 150 Q100 105 200 145 T400 130 V220 H0 Z" fill="#b98a55" />
+          <rect x="30" y="40" width="340" height="120" rx="26" fill="#2f4a6d" />
+          {[56, 134, 212, 290].map((x) => (
+            <rect key={x} x={x} y="62" width="56" height="48" rx="8" fill="#cfeaff" />
+          ))}
+          <rect x="30" y="128" width="340" height="10" fill="#f2a93b" />
+          {[90, 310].map((x) => (
+            <circle key={x} cx={x} cy="166" r="14" fill="#141b30" />
+          ))}
+          <rect y="180" width="400" height="40" fill="#5a4630" />
+        </g>
+      );
+    case "registan":
+      return (
+        <g>
+          <circle cx="345" cy="34" r="20" fill="#ffe08a" />
+          <rect x="100" y="80" width="200" height="100" fill="#d9a96a" />
+          <path d="M165 180 V122 Q200 88 235 122 V180 Z" fill="#1f5f99" />
+          <path d="M150 80 Q200 18 250 80 Z" fill="#1fa3a8" />
+          {[70, 310].map((x) => (
+            <g key={x}>
+              <rect x={x} y="56" width="20" height="124" fill="#c9965a" />
+              <path d={`M${x - 3} 56 Q${x + 10} 30 ${x + 23} 56 Z`} fill="#1fa3a8" />
+            </g>
+          ))}
+          <rect x="100" y="92" width="200" height="8" fill="#1f5f99" />
+          <rect y="180" width="400" height="40" fill="#e6c695" />
+        </g>
+      );
+    case "library":
+      return (
+        <g>
+          {[40, 90, 140].map((y) => (
+            <g key={y}>
+              {Array.from({ length: 20 }, (_, i) => (
+                <rect key={i} x={24 + i * 18} y={y - 30 + (i % 3) * 3} width="13" height={34 - (i % 3) * 3} fill={["#a63d40", "#3f7d5a", "#c7903b", "#3f5f8a"][(i + y) % 4]} />
+              ))}
+              <rect x="16" y={y + 4} width="368" height="7" fill="#8a5a33" />
+            </g>
+          ))}
+          <rect y="170" width="400" height="50" fill="#2a1c12" />
         </g>
       );
     default:
